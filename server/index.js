@@ -13218,6 +13218,7 @@ app.put('/api/admin/menu/items/:id/toggle', (req, res) => {
 recipes = recipes || []
 
 app.get('/api/recipes', (req, res) => {
+  autoHealMenuFromDisk()
   res.json(recipes)
 })
 
@@ -13226,10 +13227,14 @@ app.post('/api/recipes', (req, res) => {
   if (!recipe || !recipe.menuItemId) return res.status(400).json({ error: 'menuItemId required' })
   const mod = (recipe.modifier || 'All').toLowerCase()
   const prot = (recipe.protein || '').toLowerCase()
+  const vari = (recipe.variant || '').toLowerCase()
   const existingIdx = recipes.findIndex(r =>
-    (r.menuItemId === recipe.menuItemId || (r.id && r.id === recipe.id)) &&
-    ((r.modifier || 'All').toLowerCase() === mod) &&
-    ((r.protein || '').toLowerCase() === prot)
+    (r.id && recipe.id && r.id === recipe.id) || (
+      r.menuItemId === recipe.menuItemId &&
+      ((r.modifier || 'All').toLowerCase() === mod) &&
+      ((r.protein || '').toLowerCase() === prot) &&
+      ((r.variant || '').toLowerCase() === vari)
+    )
   )
   if (existingIdx >= 0) {
     recipes[existingIdx] = { ...recipes[existingIdx], ...recipe }
@@ -13312,14 +13317,41 @@ function autoHealMenuFromDisk() {
           }
         })
       }
+      if (Array.isArray(v.recipes) && v.recipes.length > 0) {
+        const excelRecipes = v.recipes.filter(r => r && r.source === 'excel_2026_12')
+        if (excelRecipes.length > 0) {
+          const curRecipeIds = new Set((recipes || []).map(r => String(r.id)))
+          const missingExcel = excelRecipes.filter(r => !curRecipeIds.has(String(r.id)))
+          if (missingExcel.length > 0) {
+            const excelIds = new Set(excelRecipes.map(r => String(r.id)))
+            const excelMenuIds = new Set(excelRecipes.map(r => String(r.menuItemId)))
+            const legacyCovered = new Set([
+              'm1','m2','m3','m4','m5','m6','m7','m8','m9','m10','m11','m12',
+              'm13','m14','m15','m16','m17','m18','m19','m20','m21','m22','m23','m24','m25',
+              'm26a','m26b','m26c','m27a','m27b','m28a','m28b','m29a','m29b',
+              'm30','m31','m32','m33','m34','m35','m36','m37','m38','m39',
+              'm40a','m40b','m41a','m41b','m42','m43','m44','m45','m46','m47','m48','m49','m50','m51','m52',
+              'm53a','m53b','m54a','m54b','m55a','m55b','m56a','m56b',
+              'm60','m61','m62a','m62b','m62c','m62d','m62e','m62f'
+            ])
+            const kept = (recipes || []).filter(r =>
+              r && !excelIds.has(String(r.id)) && !legacyCovered.has(String(r.menuItemId)) &&
+              !(excelMenuIds.has(String(r.menuItemId)) && (r.modifier || 'All').toLowerCase() === 'dine in' && r.source !== 'excel_2026_12')
+            )
+            recipes = [...excelRecipes, ...kept]
+            touched = true
+          }
+        }
+      }
       if (touched) {
         saveMenuFast()
         if (db) {
           db.menuItems = menuItems
           db.categories = categories
+          db.recipes = recipes
           saveState()
         }
-        console.log(`[MENU AUTO-HEAL] Merged new items. Total items now: ${menuItems.length}, categories: ${categories.length}`)
+        console.log(`[MENU AUTO-HEAL] Merged updates. Items: ${menuItems.length}, categories: ${categories.length}, recipes: ${recipes.length}`)
       }
     } catch (e) {
       console.error('[MENU AUTO-HEAL ERROR]', e.message)
@@ -14089,7 +14121,13 @@ function deductInventoryForOrder(order) {
       const orderedProtein = custProtein.includes('paneer') ? 'paneer' : custProtein.includes('chicken') ? 'chicken' : (nameLower.includes('paneer') ? 'paneer' : (nameLower.includes('chicken') ? 'chicken' : ''))
       const candidates = recipes.filter(nameMatches)
       const proteinCandidates = orderedProtein ? candidates.filter(r => String(r.protein || '').toLowerCase() === orderedProtein) : []
-      const pool = proteinCandidates.length > 0 ? proteinCandidates : candidates.filter(r => !r.protein).concat(candidates.filter(r => r.protein))
+      let pool = proteinCandidates.length > 0 ? proteinCandidates : candidates.filter(r => !r.protein).concat(candidates.filter(r => r.protein))
+      // Match variant (e.g. Baked/Fried bread, Cajun/Peri Peri/Salted seasoning, Peach/Lime flavor, Dip type)
+      const custVariantStr = [cust.bread, cust.seasoning, cust.flavor, cust.dip, cust.variant, itemName].filter(Boolean).join(' ').toLowerCase()
+      if (custVariantStr) {
+        const variantCandidates = pool.filter(r => r.variant && custVariantStr.includes(String(r.variant).toLowerCase()))
+        if (variantCandidates.length > 0) pool = variantCandidates
+      }
       if (targetModifier && targetModifier !== 'All') {
         recipe = pool.find(r => r.modifier && r.modifier.toLowerCase() === targetModifier.toLowerCase())
       }

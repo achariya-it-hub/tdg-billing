@@ -4017,7 +4017,7 @@ export default function MenuManagement() {
  {[
  { icon: <UtensilsCrossed size={24} color="#e63946" />, value: menuItems.length, label: 'Menu Items', iconBg: 'rgba(230,57,70,0.08)' },
  { icon: <BookOpen size={24} color="#f59e0b" />, value: recipes.length, label: 'Recipes Mapped', iconBg: 'rgba(245,158,11,0.08)' },
- { icon: <Calculator size={24} color="#3b82f6" />, value: menuItems.length - recipes.length, label: 'Unmapped Items', iconBg: 'rgba(59,130,246,0.08)' },
+ { icon: <Calculator size={24} color="#3b82f6" />, value: menuItems.filter(m => !getRecipeForItem(m.id)).length, label: 'Unmapped Items', iconBg: 'rgba(59,130,246,0.08)' },
  { icon: <Package size={24} color="#10b981" />, value: inventory.length, label: 'Inventory Items', iconBg: 'rgba(16,185,129,0.08)' }
  ].map((stat, i) => (
  <div key={i} style={{ ...glassCard, padding: '20px', display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -4399,20 +4399,22 @@ export default function MenuManagement() {
  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '16px' }}>
  {recipes.map(recipe => {
  const menuItem = menuItems.find(m => m.id === recipe.menuItemId)
- const totalCost = recipe.ingredients.reduce((sum, ing) => {
+ const totalCost = recipe.calculatedCost || recipe.ingredients.reduce((sum, ing) => {
  const invItem = inventory.find(i => i.id === ing.inventoryItemId)
- return sum + (ing.quantity * (invItem?.costPerUnit || 0))
+ if (ing.cost !== undefined && ing.cost !== null) return sum + Number(ing.cost)
+ return sum + (ing.quantity * (ing.costPerUnit || invItem?.costPerUnit || 0))
  }, 0)
- const profit = menuItem ? menuItem.price - totalCost : 0
- const margin = menuItem ? ((profit / menuItem.price) * 100).toFixed(1) : 0
+ const sellPrice = menuItem ? menuItem.price : (recipe.sellingPrice || 0)
+ const profit = sellPrice ? sellPrice - totalCost : 0
+ const margin = sellPrice ? ((profit / sellPrice) * 100).toFixed(1) : 0
 
  return (
  <Card key={recipe.id}>
  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
  <div>
  <h3 style={{ fontSize: '18px', fontWeight: 700, color: '#1a1a2e' }}>{recipe.name}</h3>
- <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px' }}>
- <span style={{ fontSize: '13px', color: '#6b7280' }}>{menuItem?.name}</span>
+ <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginTop: '4px' }}>
+ <span style={{ fontSize: '13px', color: '#6b7280' }}>{menuItem?.name || recipe.menuItemName}</span>
  <span style={{
  background: recipe.modifier === 'Dine In' ? '#fef2f2' : recipe.modifier === 'Takeaway' ? '#fffbeb' : recipe.modifier === 'Delivery' ? '#f0fdf4' : '#eff6ff',
  color: recipe.modifier === 'Dine In' ? '#dc2626' : recipe.modifier === 'Takeaway' ? '#d97706' : recipe.modifier === 'Delivery' ? '#10b981' : '#2563eb',
@@ -4421,19 +4423,19 @@ export default function MenuManagement() {
  fontSize: '11px',
  fontWeight: 700
  }}>
- {recipe.protein ? (recipe.protein === 'Chicken' ? '🔴 Chicken • ' : '🟢 Paneer • ') : ''}{recipe.modifier ? (recipe.modifier === 'Dine In' ? '🍽️ Dine In' : recipe.modifier === 'Takeaway' ? '📦 Takeaway' : recipe.modifier === 'Delivery' ? '🛵 Delivery' : '🌐 All Orders') : '🌐 All Orders'}
+ {recipe.protein ? (recipe.protein === 'Chicken' ? '🔴 Chicken • ' : '🟢 Paneer • ') : ''}{recipe.variant ? `${recipe.variant} • ` : ''}{recipe.modifier ? (recipe.modifier === 'Dine In' ? '🍽️ Dine In' : recipe.modifier === 'Takeaway' ? '📦 Takeaway' : recipe.modifier === 'Delivery' ? '🛵 Delivery' : '🌐 All Orders') : '🌐 All Orders'}
  </span>
  </div>
  </div>
  <Button variant="ghost" size="sm" onClick={() => {
- setSelectedMenuItem(menuItem)
+ setSelectedMenuItem(menuItem || { id: recipe.menuItemId, name: recipe.menuItemName || recipe.name, price: sellPrice })
  setRecipeModifier(recipe.modifier || 'All')
  setRecipeProtein(recipe.protein || '')
  setRecipeIngredients([...recipe.ingredients.map(i => ({
  ...i,
- inventoryName: inventory.find(inv => inv.id === i.inventoryItemId)?.name || 'Unknown',
+ inventoryName: i.inventoryName || inventory.find(inv => inv.id === i.inventoryItemId)?.name || 'Unknown',
  currentStock: inventory.find(inv => inv.id === i.inventoryItemId)?.currentStock || 0,
- costPerUnit: inventory.find(inv => inv.id === i.inventoryItemId)?.costPerUnit || 0
+ costPerUnit: i.costPerUnit || inventory.find(inv => inv.id === i.inventoryItemId)?.costPerUnit || 0
  }))])
  setShowRecipeModal(true)
  }}>
@@ -4443,11 +4445,11 @@ export default function MenuManagement() {
 
  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginBottom: '16px' }}>
  <div style={{ background: '#fef2f2', padding: '12px', borderRadius: '8px', textAlign: 'center' }}>
- <div style={{ fontSize: '18px', fontWeight: 700, color: '#dc2626' }}>₹{totalCost.toFixed(0)}</div>
+ <div style={{ fontSize: '18px', fontWeight: 700, color: '#dc2626' }}>₹{totalCost.toFixed(2)}</div>
  <div style={{ fontSize: '10px', color: '#991b1b' }}>COST</div>
  </div>
  <div style={{ background: '#f0fdf4', padding: '12px', borderRadius: '8px', textAlign: 'center' }}>
- <div style={{ fontSize: '18px', fontWeight: 700, color: '#10b981' }}>₹{profit.toFixed(0)}</div>
+ <div style={{ fontSize: '18px', fontWeight: 700, color: '#10b981' }}>₹{profit.toFixed(2)}</div>
  <div style={{ fontSize: '10px', color: '#166534' }}>PROFIT</div>
  </div>
  <div style={{ background: '#eff6ff', padding: '12px', borderRadius: '8px', textAlign: 'center' }}>
@@ -4467,10 +4469,10 @@ export default function MenuManagement() {
  borderRadius: '6px',
  fontSize: '12px',
  fontWeight: 500,
- background: isLow ? '#fef2f2' : '#f3f4f6',
- color: isLow ? '#dc2626' : '#4b5563'
+ background: isLow ? '#fef2f2' : (ing.isPackaging ? '#eff6ff' : '#f3f4f6'),
+ color: isLow ? '#dc2626' : (ing.isPackaging ? '#1d4ed8' : '#4b5563')
  }}>
- {invItem?.name || 'Unknown'}: {ing.quantity} {ing.unit}
+ {ing.inventoryName || invItem?.name || 'Unknown'}: {ing.quantity} {ing.unit}
  </span>
  )
  })}
