@@ -16,7 +16,7 @@ const DEFAULT_CAMPAIGNS = {
   inauguration: { active: true, date: '2026-07-27', pct: 50, label: 'Inauguration Offer 50%' },
   special20: { active: true, pct: 20, label: 'Special Offer 20%' },
   vip50: { active: true, pct: 50, label: 'VIP 50% OFF' },
-  b2g1: { active: true, label: 'Buy 2 Get 1 Free Gyro' }
+  b2g1: { active: false, label: 'Buy 2 Get 1 Free Gyro' }
 }
 
 export function isStandaloneGyroItem(item) {
@@ -56,7 +56,7 @@ export const useOrderStore = create(
         specialOffer20: false,
         vip50: false,
         staffBenefitOffer: false,
-        b2g1Offer: true,
+        b2g1Offer: false,
         customDiscountType: null,
         customDiscountValue: '',
         customDiscountReason: '',
@@ -357,7 +357,7 @@ export const useOrderStore = create(
             specialOffer20: false,
             vip50: false,
             staffBenefitOffer: false,
-            b2g1Offer: true,
+            b2g1Offer: false,
             customDiscountType: null,
             customDiscountValue: '',
             customDiscountReason: '',
@@ -462,9 +462,9 @@ export const useOrderStore = create(
         return {
           totalGyroQty,
           freeCount,
-          eligibleForFree,
-          discount,
-          active: Boolean(order.b2g1Offer !== false && freeCount > 0)
+          eligibleForFree: false,
+          discount: order.b2g1Offer === true ? discount : 0,
+          active: Boolean(order.b2g1Offer === true && freeCount > 0)
         }
       },
 
@@ -599,7 +599,7 @@ export const useOrderStore = create(
           }
         }
 
-        if (order.b2g1Offer !== false) {
+        if (order.b2g1Offer === true) {
           const b2g1 = get().getB2g1Info()
           if (b2g1.freeCount > 0) return b2g1.discount
         }
@@ -650,7 +650,7 @@ export const useOrderStore = create(
               computedDiscountName = order.customDiscountReason ? `LMW (${order.customDiscountReason})` : `LMW Discount (${order.customDiscountValue}%)`
             } else if (order.customDiscountType === 'amount') {
               computedDiscountName = order.customDiscountReason ? `LMW (${order.customDiscountReason})` : `LMW Discount (₹${order.customDiscountValue})`
-            } else if (order.b2g1Offer !== false && b2g1Info.freeCount > 0) {
+            } else if (order.b2g1Offer === true && b2g1Info.freeCount > 0) {
               computedDiscountName = `Buy 2 Get 1 Free (${b2g1Info.freeCount} Free Gyro${b2g1Info.freeCount > 1 ? 's' : ''})`
             }
           }
@@ -676,7 +676,7 @@ export const useOrderStore = create(
                 subtotal,
                 tax,
                 total,
-                b2g1Offer: Boolean(order.b2g1Offer !== false && b2g1Info.freeCount > 0),
+                b2g1Offer: Boolean(order.b2g1Offer === true && b2g1Info.freeCount > 0),
                 inaugurationOffer: order.inaugurationOffer || false,
                 specialOffer20: order.specialOffer20 || false,
                 staffBenefitOffer: order.staffBenefitOffer || false,

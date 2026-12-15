@@ -2071,68 +2071,6 @@ export default function POS() {
           </div>
         )}
 
-        {/* B2G1 Promo Banner */}
-        {b2g1Info.eligibleForFree && (
-          <div style={{
-            margin: '0 12px 8px 12px',
-            background: 'linear-gradient(135deg, #ecfdf5, #d1fae5)',
-            border: '1.5px dashed #059669',
-            borderRadius: '12px',
-            padding: '10px 12px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            boxShadow: '0 2px 8px rgba(5,150,105,0.12)'
-          }}>
-            <div>
-              <div style={{ fontSize: '12px', fontWeight: 800, color: '#065f46', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                🎁 BUY 2 GET 1 FREE UNLOCKED!
-              </div>
-              <div style={{ fontSize: '10.5px', color: '#047857', marginTop: '2px', fontWeight: 600 }}>
-                {b2g1Info.totalGyroQty} Gyros in cart — Customer gets 1 FREE Gyro!
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleAddFreeGyro}
-              style={{
-                padding: '6px 12px',
-                borderRadius: '8px',
-                border: 'none',
-                background: 'linear-gradient(135deg, #059669, #047857)',
-                color: 'white',
-                fontWeight: 800,
-                fontSize: '11px',
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                boxShadow: '0 2px 6px rgba(5,150,105,0.3)'
-              }}
-            >
-              + Add Free Gyro
-            </button>
-          </div>
-        )}
-
-        {b2g1Info.active && (
-          <div style={{
-            margin: '0 12px 8px 12px',
-            background: '#ecfdf5',
-            border: '1px solid #10b981',
-            borderRadius: '10px',
-            padding: '8px 12px',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-          }}>
-            <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#047857' }}>
-              ✓ Buy 2 Get 1 Applied: {b2g1Info.freeCount} Gyro{b2g1Info.freeCount > 1 ? 's' : ''} FREE (-₹{b2g1Info.discount})
-            </span>
-            <span style={{ fontSize: '9.5px', fontWeight: 800, background: '#10b981', color: 'white', padding: '2px 8px', borderRadius: '12px' }}>
-              B2G1 ACTIVE
-            </span>
-          </div>
-        )}
-
         {/* Compact Totals & Offers Section */}
         <div style={{ padding: '10px 12px', borderTop: '2px solid #e2e8f0', background: '#ffffff' }}>
           {/* Subtotal & Tax */}
@@ -2141,12 +2079,6 @@ export default function POS() {
               <span>Subtotal:</span>
               <span style={{ fontWeight: 600 }}>₹{useOrderStore.getState().getRawSubtotal().toFixed(2)}</span>
             </div>
-            {currentOrder.b2g1Offer !== false && b2g1Info.discount > 0 && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', color: '#059669', fontWeight: 700 }}>
-                <span>🎁 Buy 2 Get 1 Free (${b2g1Info.freeCount} Free Gyro${b2g1Info.freeCount > 1 ? 's' : ''}):</span>
-                <span>-₹{b2g1Info.discount.toFixed(2)}</span>
-              </div>
-            )}
             {currentOrder.specialOffer20 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', color: '#dc2626', fontWeight: 700 }}>
                 <span>🔥 Special Offer (20% OFF):</span>
@@ -2281,24 +2213,8 @@ export default function POS() {
             </span>
           </button>
 
-          {/* Offers Row (B2G1, 20% OFF, 50% OFF, Staff 50% & Custom Disc) */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '4px', marginBottom: '6px' }}>
-            <button
-              type="button"
-              onClick={() => setB2g1Offer(!currentOrder.b2g1Offer)}
-              style={{
-                padding: '7px 2px', borderRadius: '8px',
-                border: (currentOrder.b2g1Offer !== false && (b2g1Info.totalGyroQty >= 2 || b2g1Info.active)) ? '2px solid #059669' : '1px dashed #059669',
-                background: (currentOrder.b2g1Offer !== false && (b2g1Info.totalGyroQty >= 2 || b2g1Info.active)) ? '#059669' : '#ecfdf5',
-                color: (currentOrder.b2g1Offer !== false && (b2g1Info.totalGyroQty >= 2 || b2g1Info.active)) ? '#ffffff' : '#047857',
-                fontWeight: 800, fontSize: '10px', cursor: 'pointer', textAlign: 'center',
-                boxShadow: (currentOrder.b2g1Offer !== false && (b2g1Info.totalGyroQty >= 2 || b2g1Info.active)) ? '0 2px 8px rgba(5,150,105,0.3)' : 'none',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '2px',
-                transition: 'all 0.15s'
-              }}
-            >
-              🎁 {(currentOrder.b2g1Offer !== false && b2g1Info.active) ? 'B2G1 ON' : 'B2G1'}
-            </button>
+          {/* Offers Row (20% OFF, 50% OFF, Staff 50% & Custom Disc) */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '4px', marginBottom: '6px' }}>
             <button
               type="button"
               onClick={() => setSpecialOffer20(!currentOrder.specialOffer20)}

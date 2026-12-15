@@ -16,19 +16,6 @@ import { useMenuStore } from '../stores/menuStore'
 // Quick Templates for 1-Click Offer Creation
 const QUICK_TEMPLATES = [
   {
-    title: 'Buy 2 Get 1 Free Gyro',
-    code: 'B2G1',
-    type: 'bogo',
-    buyQty: 2,
-    getQty: 1,
-    applicableCategory: 'Gyros',
-    value: 0,
-    minOrderValue: 0,
-    maxDiscount: 0,
-    tag: 'B2G1 FREE',
-    desc: 'Buy any 2 Gyros and get 1 Gyro completely free! (Cheapest gyro is free)'
-  },
-  {
     title: 'Weekend 20% Feast',
     code: 'WEEKEND20',
     type: 'percentage',

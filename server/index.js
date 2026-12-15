@@ -406,7 +406,7 @@ let settings = {
     inauguration: { active: true, date: '2026-07-27', pct: 50, label: 'Inauguration Offer 50%' },
     special20: { active: true, from: '2026-07-29', to: '2026-08-02', pct: 20, label: 'Special Offer 20%' },
     vip50: { active: true, pct: 50, label: 'VIP 50% OFF' },
-    b2g1: { active: true, label: 'Buy 2 Get 1 Free Gyro' }
+    b2g1: { active: false, label: 'Buy 2 Get 1 Free Gyro' }
   }
 }
 let aggregators = [
@@ -418,25 +418,6 @@ let aggregators = [
 
 // Default POS Offer Zone templates created for Cafe Managers
 const DEFAULT_POS_OFFERS = [
-  {
-    id: 'offer-b2g1',
-    title: 'Buy 2 Get 1 Free Gyro',
-    code: 'B2G1',
-    type: 'bogo',
-    buyQty: 2,
-    getQty: 1,
-    applicableCategory: 'Gyros',
-    value: 0,
-    minOrderValue: 0,
-    maxDiscount: 0,
-    tag: 'B2G1 FREE',
-    desc: 'Buy any 2 Gyros and get 1 Gyro completely free! (Cheapest gyro is free)',
-    isActive: true,
-    targetChannels: ['pos', 'mobile', 'self_order'],
-    usageCount: 0,
-    totalSavings: 0,
-    createdAt: new Date().toISOString()
-  },
   {
     id: 'offer-spec20',
     title: 'Special 20% Discount',
@@ -1228,9 +1209,9 @@ function restoreState() {
   if (db.todos && Array.isArray(db.todos)) todos = db.todos
   if (db.inventoryCategories && Array.isArray(db.inventoryCategories)) inventoryCategories = db.inventoryCategories
   if (Array.isArray(db.posOffers) && db.posOffers.length > 0) {
-    posOffers = db.posOffers
+    posOffers = db.posOffers.filter(o => o && o.id !== 'offer-b2g1' && String(o.code || '').toUpperCase() !== 'B2G1')
   } else if (settings.posOffers && Array.isArray(settings.posOffers) && settings.posOffers.length > 0) {
-    posOffers = settings.posOffers
+    posOffers = settings.posOffers.filter(o => o && o.id !== 'offer-b2g1' && String(o.code || '').toUpperCase() !== 'B2G1')
   } else {
     posOffers = [...DEFAULT_POS_OFFERS]
   }
@@ -14304,7 +14285,7 @@ app.post('/api/pos/orders', optionalPosAuth, (req, res) => {
   const qualifyingGyros = itemList.filter(isStandaloneGyro)
   const totalGyroCount = qualifyingGyros.reduce((sum, item) => sum + (Number(item.quantity || item.qty) || 1), 0)
   const freeGyroCount = Math.floor(totalGyroCount / 3)
-  const isB2g1 = Boolean(req.body.b2g1Offer || freeGyroCount > 0)
+  const isB2g1 = Boolean(req.body.b2g1Offer === true)
 
   let b2g1Discount = 0
   if (freeGyroCount > 0) {
